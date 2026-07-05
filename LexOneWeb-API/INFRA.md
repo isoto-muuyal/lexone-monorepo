@@ -122,3 +122,63 @@ certs (expire 2026-09-22, auto-renew configured via certbot):
 `https://lex-one.online` confirmed serving the real React app (200).
 `api.`/`ws.` return 404 at `/` over HTTPS — expected, those apps have no
 root route, not a deploy issue.
+
+---
+
+## Google Calendar Integration (planned)
+
+The Lawyer Availability page (`/tasker/availability`) has a placeholder "Google Calendar (próximamente)" button. When you are ready to wire it up, here is what you need to configure:
+
+### Google Cloud Console setup
+
+1. Go to [console.cloud.google.com](https://console.cloud.google.com) and open (or create) your project.
+2. Enable the **Google Calendar API** under *APIs & Services → Library*.
+3. Under *APIs & Services → Credentials*, create an **OAuth 2.0 Client ID**:
+   - Application type: **Web application**
+   - Authorized JavaScript origins: `https://lex-one.online`, `http://localhost:3000`
+   - Authorized redirect URIs: `https://api.lex-one.online/web/api/v1/tasker/google/callback`, `http://localhost:4001/web/api/v1/tasker/google/callback`
+4. Download the client JSON and keep it secure — never commit it to git.
+
+### Environment variables to add to node_api `.env`
+
+```
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+GOOGLE_REDIRECT_URI=https://api.lex-one.online/web/api/v1/tasker/google/callback
+```
+
+### OAuth flow (backend — not yet implemented)
+
+Add to `node_api/src/routes/WebmainRoutev1.js` (under `commonJwt`):
+
+```
+GET  /tasker/google/authorize  → redirect to Google OAuth consent screen
+GET  /tasker/google/callback   → exchange code for tokens, store refresh_token on user doc
+DELETE /tasker/google/disconnect → remove stored tokens from user doc
+```
+
+Store `google_refresh_token` and `google_access_token` on the `userModel` (add two `String` fields, or a nested `google_oauth` sub-document). Rotate access tokens automatically using `googleapis` npm package before each Calendar API call.
+
+### Sync logic (to implement once OAuth is wired)
+
+- When a lawyer creates or edits an appointment in LexOne, call **`calendar.events.insert`** / **`calendar.events.patch`** on their primary calendar.
+- When a lawyer edits availability, optionally create **blocking events** in Google Calendar for off-hours windows.
+- On the Availability page, add a `GET /tasker/google/events?start=...&end=...` endpoint that fetches the lawyer's Google Calendar events for the visible month and merges them into the LexOne appointment list.
+
+### Frontend — enable the button
+
+In [AvailabilityPage.js](web_src/src/Pages/Tasker/Calendar/AvailabilityPage.js), replace the disabled "Google Calendar (próximamente)" button with a real OAuth redirect once the backend `/tasker/google/authorize` endpoint exists:
+
+```js
+window.location.href = `${process.env.REACT_APP_BASE_URL}/web/api/v1/tasker/google/authorize`;
+```
+
+After the OAuth callback completes and stores the token, show a "Conectado a Google Calendar ✓" badge instead of the connect button.
+
+### npm package needed (node_api)
+
+```
+npm install googleapis
+```
+
+Not installed yet — add it when you implement the OAuth routes.

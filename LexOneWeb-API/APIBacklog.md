@@ -691,3 +691,123 @@ const revenue = await PaymentTransaction.aggregate([
 - Store appointment/block times as UTC `Date` values and keep the lawyer timezone on availability/appointments for display and slot generation.
 - Never trust client-provided availability. Always recompute overlap server-side before creating or moving appointments.
 - Revenue charts must use `PaymentTransaction.status === 'paid'`, not appointment status alone.
+
+---
+
+## 7. Case Activities
+
+Embedded sub-documents on each case (`caseActivitySchema`). **Already implemented** in `node_api`.
+
+### GET /web/api/v1/tasker/cases/:case_id/activities
+List all activities for a case.
+
+**Response:**
+```json
+{
+  "status_code": 200,
+  "activities": [
+    {
+      "activity_id": "string",
+      "description": "string",
+      "date": "ISO8601",
+      "status": "en_progreso | pausada | completada | cancelada",
+      "created_at": "ISO8601"
+    }
+  ]
+}
+```
+
+### POST /web/api/v1/tasker/cases/:case_id/activities
+Create a new activity on a case.
+
+**Body:** `{ "description": "string", "date": "ISO8601", "status": "en_progreso" }`
+
+**Response:** `{ "status_code": 201, "activity": { ...activity } }`
+
+### PUT /web/api/v1/tasker/cases/:case_id/activities/:activity_id
+Update an existing activity (description, date, or status).
+
+**Body:** any subset of `{ "description", "date", "status" }`
+
+**Response:** `{ "status_code": 200, "activity": { ...updated } }`
+
+### DELETE /web/api/v1/tasker/cases/:case_id/activities/:activity_id
+Delete an activity from a case.
+
+**Response:** `{ "status_code": 200, "message": "Activity deleted" }`
+
+---
+
+## 8. Lawyer Availability
+
+Stores weekly time windows (Mon–Fri) per lawyer. **Frontend implemented** in `web_src/src/Pages/Tasker/Calendar/AvailabilityPage.js`. Backend endpoint needs to be created in `node_api`.
+
+### GET /web/api/v1/tasker/:tasker_id/availability
+Return the lawyer's weekly schedule.
+
+**Response:**
+```json
+{
+  "status_code": 200,
+  "weekly_windows": [
+    { "day": 1, "start_time": "09:00", "end_time": "18:00" },
+    { "day": 2, "start_time": "09:00", "end_time": "18:00" }
+  ]
+}
+```
+
+**Suggested Mongoose field** (add to `userModel.js` or a separate `availabilityModel.js`):
+```js
+weekly_windows: [{
+  day: { type: Number, min: 1, max: 7 },
+  start_time: { type: String },
+  end_time: { type: String },
+}]
+```
+
+### PUT /web/api/v1/tasker/:tasker_id/availability
+Replace the full weekly schedule.
+
+**Body:** `{ "weekly_windows": [{ "day": 1, "start_time": "09:00", "end_time": "18:00" }, ...] }`
+
+**Response:** `{ "status_code": 200, "weekly_windows": [...] }`
+
+**Note:** Google Calendar sync is planned for a future phase — see [INFRA.md](./INFRA.md) for OAuth configuration notes.
+
+---
+
+## 9. Banners (Admin + Public)
+
+Banner management for the public homepage. `bannerModel.js` already exists in `node_api`. Routes and controller functions are **already implemented**.
+
+### GET /web/api/v1/banners
+Public endpoint — returns all active banners for the homepage carousel.
+
+**Response:**
+```json
+{
+  "status_code": 200,
+  "banners": [
+    {
+      "banner_id": "string",
+      "image": "/media/banners/filename.jpg",
+      "url": "https://...",
+      "status": "active"
+    }
+  ]
+}
+```
+
+### GET /web/api/v1/admin/banners *(requires adminJwt)*
+Admin endpoint — returns all banners (active + inactive).
+
+### POST /web/api/v1/admin/banners *(requires adminJwt)*
+Upload a new banner. Multipart form: `image` (file, max 5 MB) + `url` (string).
+
+**Env var:** `BANNERS_MEDIA_URL` (default `/media/banners/`) — the path Express serves the static banner files from. Must match the path prefix stored in the DB and returned in `image` field.
+
+### DELETE /web/api/v1/admin/banners/:banner_id *(requires adminJwt)*
+Delete a banner (removes file from disk + DB document).
+
+### PUT /web/api/v1/admin/banners/:banner_id/toggle *(requires adminJwt)*
+Toggle a banner's `status` between `active` and `inactive`.
