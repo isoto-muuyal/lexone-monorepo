@@ -811,3 +811,51 @@ Delete a banner (removes file from disk + DB document).
 
 ### PUT /web/api/v1/admin/banners/:banner_id/toggle *(requires adminJwt)*
 Toggle a banner's `status` between `active` and `inactive`.
+
+---
+
+## 10. Public Lawyer Profile
+
+**Already implemented** in `node_api`.
+
+### GET /web/api/v1/lawyers/:tasker_id/profile
+Public endpoint — no auth required. Returns public fields only.
+
+**Response:**
+```json
+{
+  "status_code": 200,
+  "user_id": "string",
+  "name": "string",
+  "about": "string",
+  "location": "string",
+  "rating": 4.5,
+  "user_image": "https://...",
+  "plan": "basic | pro | trial",
+  "profile_verified": "true | false"
+}
+```
+
+---
+
+## 11. Admin Reports
+
+**Already implemented** in `node_api`.
+
+### GET /web/api/v1/admin/reports *(requires adminJwt)*
+Returns aggregated statistics for the admin reports dashboard.
+
+**Query params:** `start` (YYYY-MM-DD), `end` (YYYY-MM-DD) — defaults to last 30 days.
+
+**Response:**
+```json
+{
+  "status_code": 200,
+  "totals": { "lawyers": 12, "users": 45, "despachos": 3 },
+  "by_plan": { "trial": 8, "basic": 3, "pro": 1 },
+  "signups_by_date": [
+    { "_id": "2026-07-01", "count": 5 },
+    { "_id": "2026-07-02", "count": 2 }
+  ]
+}
+```

@@ -139,3 +139,51 @@ Each case can have a list of activities (tasks/TODOs):
 - Status can be updated inline (tap badge → status picker).
 
 API: See APIBacklog.md §7. All backend routes are already live.
+
+---
+
+## 13. Clickable case rows (new)
+**Status: PENDING**
+
+Any tap on a case row (client name, description, status badge, anywhere) should navigate to case detail. Currently only tapping the case ID/reference navigates to the detail screen. Apply to all screens that display case lists: dashboard, case list, client detail, etc.
+
+---
+
+## 14. Public lawyer profile page (new)
+**Status: PENDING**
+
+Shareable public profile for lawyers accessible without login:
+- URL pattern: `https://lex-one.online/lawyers/:tasker_id`
+- Shows: name, photo, bio, location, star rating, verified badge, Pro badge
+- "Enviar mensaje" button: if not logged in → signup screen; if logged in as user → chat
+- "Compartir" button: copies the profile URL to clipboard (or opens native share sheet)
+- "Compartir mi perfil" shortcut on the lawyer's own dashboard header
+
+API: `GET /web/api/v1/lawyers/:tasker_id/profile` — public, no auth required. Already implemented.
+
+---
+
+## 15. Admin reports dashboard (new)
+**Status: PENDING**
+
+Admin-only screen (not accessible to lawyers or users):
+- Total stat cards: lawyers, clients, despachos; trial/basic/pro plan counts
+- Line chart: user registrations per day for a date range
+- Bar chart: lawyers by subscription plan (trial / basic / pro)
+- Date range picker (start + end date)
+- "Actualizar" button to refresh data
+
+API: `GET /web/api/v1/admin/reports?start=&end=` — requires admin JWT. Already implemented.
+
+---
+
+## 16. Case activities access control (new — security)
+**Status: ANDROID COMPLETED (verify)**
+
+Case activity endpoints (list, create, update, delete) now require `tasker_id` to be passed and verify that the requesting lawyer owns or is assigned to the case. Make sure the mobile app passes `tasker_id`:
+- `GET /tasker/cases/:case_id/activities?tasker_id=xxx`
+- `POST /tasker/cases/:case_id/activities` body: `{ ..., tasker_id: "xxx" }`
+- `PUT /tasker/cases/:case_id/activities/:id` body: `{ ..., tasker_id: "xxx" }`
+- `DELETE /tasker/cases/:case_id/activities/:id?tasker_id=xxx`
+
+If `tasker_id` is not passed, the endpoint still works (backward compat) but ownership is not verified. Passing it is strongly recommended.
