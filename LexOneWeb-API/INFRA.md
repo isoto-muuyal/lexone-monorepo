@@ -110,6 +110,14 @@ them as secrets only avoids hardcoding in the tracked workflow YAML, not
 true confidentiality. Restrict them by HTTP referrer/domain in the
 Firebase/Google Cloud console if not already done.
 
+## Cédula lookup: AWS Lambda (SEP)
+
+The API verifies lawyers' cédulas profesionales through an AWS Lambda behind API Gateway
+(`mx-central-1`): `GET https://ln3fqw572b.execute-api.mx-central-1.amazonaws.com/v1/cedulas/{numero}`
+(no auth key; 200 = found, 404 `CEDULA_NO_ENCONTRADA`, 400 `CEDULA_INVALIDA`). Override with
+`CEDULA_API_URL`. The uploaded PDFs go to the existing private S3 bucket under `cedulas/`.
+Details: [CedulaVerification.md](./CedulaVerification.md).
+
 ## Domain: `lex-one.online`
 
 All four hostnames resolve to `3.15.106.208` and have valid Let's Encrypt

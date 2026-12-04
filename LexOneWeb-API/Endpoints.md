@@ -42,6 +42,25 @@ Full-text search across active lawyers. Returns results in alphabetical order. N
 
 ---
 
+## Cédula profesional verification
+
+Required before creating any lawyer account (lawyer sign-up, Google sign-up of a new lawyer,
+law office sign-up, adding a lawyer to an office). Full flow, error codes, data and rollout:
+[CedulaVerification.md](./CedulaVerification.md).
+
+### `POST /cedula/verify` (mobile `/api/v1` and web `/web/api/v1`)
+- **Auth:** none
+- **Body** (`multipart/form-data`): `file` (PDF, max 5 MB), `name` (as typed in the form), optional `cedula_number` (only after `CEDULA_NUMBER_NOT_FOUND`)
+- **Response:**
+  ```json
+  { "status_code": 200, "verification_token": "...", "expires_in": 3600,
+    "cedula": { "numero": "12345678", "nombre_completo": "JESICA JEANETTE MENEZ MATIAS", "profesion": "LICENCIATURA EN DERECHO", "institucion": "...", "anio_registro": 2021 } }
+  ```
+- **Errors:** `{ status_code, error_code, message }`, see [CedulaVerification.md](./CedulaVerification.md#api-contract).
+- **Use for:** send `verification_token` as `cedula_token` in `tasker/signup`, `tasker/socialsignin` (new lawyer), `despacho/signup` and `despacho/addlawyer` (member type lawyer). Valid 1 hour.
+
+---
+
 ## Despacho (Legal Office) Accounts
 
 A despacho is a group account managed by an "asistente" that can onboard up
@@ -53,14 +72,16 @@ person picks who they are from the roster and confirms their own 4-digit PIN
 never shared between people — only the PIN distinguishes identities.
 
 ### `POST /despacho/signup`
-Creates a new despacho (asistente) account. No phone/OTP collected.
+Creates a new despacho (asistente) account **and its first lawyer**. Every office starts with at least one lawyer with a verified cédula. No phone/OTP collected.
 
 - **Auth:** none
-- **Body** (urlencoded): `contact_name`, `contact_email`, `password` (min 6 chars, shared office login), `pin` (4 digits, the assistant's own identity PIN), `address`, `office_address`
+- **Body** (urlencoded): `contact_name`, `contact_email`, `password` (min 6 chars, shared office login), `pin` (4 digits, the assistant's own identity PIN), `address`, `office_address`, and the first lawyer: `lawyer_name` (as on the cédula), `lawyer_email` (different from `contact_email`), `lawyer_pin` (4 digits), `cedula_token` (from `POST /cedula/verify` with `name = lawyer_name`)
 - **Response:**
   ```json
-  { "status_code": 200, "user_id": "...", "access_token": "...", "name": "...", "email": "...", "type": "despacho" }
+  { "status_code": 200, "user_id": "...", "access_token": "...", "name": "...", "email": "...", "type": "despacho",
+    "lawyer": { "user_id": "...", "name": "...", "email": "...", "member_type": "lawyer", "cedula_verified": true, "cedula_number": "12345678" } }
   ```
+- **Errors:** `CEDULA_REQUIRED`, `CEDULA_TOKEN_INVALID`, `CEDULA_NAME_MISMATCH`, `CEDULA_ALREADY_REGISTERED`, `LAWYER_REQUIRED`, `LAWYER_EMAIL_EXISTS`.
 - **Use for:** the "Soy Despacho" signup screen. Store `access_token`/`user_id` and treat this session like any other login — `type: "despacho"` is the role to branch UI on.
 
 ### `POST /despacho/signin`
@@ -72,7 +93,7 @@ Creates a new despacho (asistente) account. No phone/OTP collected.
 - **Use for:** despacho login screen. After this call, fetch `/despacho/roster` to show the "choose who you are" picker (assistant vs. one of the lawyers) — this token alone only grants despacho-role endpoints (`roster`, `assistantsignin`, `lawyersignin`, `addlawyer`), not a dashboard.
 
 ### `GET /despacho/roster`
-Lists the despacho's own identity plus every lawyer added under it.
+Lists the despacho's own identity plus every member added under it: lawyers and staff.
 
 - **Auth:** despacho JWT (`Authorization: <despacho access_token>`)
 - **Response:**
@@ -81,11 +102,15 @@ Lists the despacho's own identity plus every lawyer added under it.
     "status_code": 200,
     "assistant": { "user_id": "...", "name": "..." },
     "lawyers": [
-      { "user_id": "...", "name": "...", "email": "...", "areas_of_expertise": ["..."], "status": 1 }
+      { "user_id": "...", "name": "...", "email": "...", "member_type": "lawyer", "areas_of_expertise": ["..."], "status": 1,
+        "cedula_verified": true, "cedula_number": "12345678", "cedula_profession": "LICENCIATURA EN DERECHO", "cedula_verified_at": "..." }
+    ],
+    "staff": [
+      { "user_id": "...", "name": "...", "email": "...", "member_type": "staff", "areas_of_expertise": [], "status": 1, "cedula_verified": false }
     ]
   }
   ```
-- **Use for:** the post-signin picker screen — render the assistant row and one row per lawyer; clicking either reveals that identity's PIN input (stage 2).
+- **Use for:** the post-signin picker screen — render the assistant row, one row per lawyer and one per staff member; clicking any reveals that identity's PIN input (stage 2, `lawyersignin` works for staff too). Members created before staff support have no `memberType` and are listed as lawyers.
 
 ### `POST /despacho/assistantsignin`
 **Stage 2 (assistant identity).** Confirms the assistant's own PIN after the password sign-in above.
@@ -117,14 +142,16 @@ Lists the despacho's own identity plus every lawyer added under it.
 - **Use for:** after this call, store the session exactly like a normal lawyer login and navigate into the **same tasker dashboard/Cases/Clients screens used by independent lawyers** — no separate UI needed. `despacho_id` on the session is the signal that this tasker belongs to a despacho (used to show the "share with colleagues" UI in Cases — see below).
 
 ### `POST /despacho/addlawyer`
-Adds a new lawyer under the despacho (the "Agregar abogado" flow), up to the seat cap.
+Adds a member under the despacho (the "Agregar integrante" flow). The form asks whether the member is a **lawyer** or **staff**.
 
 - **Auth:** despacho JWT
-- **Body** (`multipart/form-data`): `name`, `email`, `pin` (4 digits), repeated `areas_of_expertise` fields (one per area), up to 5 `files` (credential documents)
+- **Body** (`multipart/form-data`): `name`, `email`, `pin` (4 digits), `member_type` (`lawyer` default, or `staff`), `cedula_token` (required for `lawyer`, from `POST /cedula/verify` with the same `name`), repeated `areas_of_expertise` fields (lawyers only), up to 5 `files` (credential documents)
+- Lawyers use a seat (cap below); staff do not, have no cédula and never appear in public lawyer search or the AI agent.
 - **Response (success):**
   ```json
-  { "status_code": 200, "user_id": "...", "name": "...", "email": "...", "areas_of_expertise": ["..."] }
+  { "status_code": 200, "user_id": "...", "name": "...", "email": "...", "member_type": "lawyer", "areas_of_expertise": ["..."], "status": 1, "cedula_verified": true, "cedula_number": "12345678" }
   ```
+- **Errors:** cédula errors as in [CedulaVerification.md](./CedulaVerification.md#api-contract).
 - **Response (seat cap reached, `status_code": 409`):**
   ```json
   { "status_code": 409, "message": "Seat limit reached", "lawyer_seat_price": "..." }

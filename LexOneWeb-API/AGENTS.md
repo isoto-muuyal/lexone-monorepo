@@ -25,6 +25,8 @@ See [INFRA.md](./INFRA.md) for every external/managed service this project depen
   - All new routes registered in `routes/WebmainRoutev1.js` under `/web/api/v1`, behind `authMiddleware.commonJwt` (same pattern as other tasker routes — ownership is enforced via `tasker_id` param/body matching, not yet validated against the JWT claim).
 - Frontend (`web_src`) still reads from `mockAuth.js` mock data for Clients/Cases/Calendar pages — wiring the real endpoints in is a separate follow-up (see "Frontend switch" notes in `APIBacklog.md`).
 
+- Cédula profesional verification (STORY-040/041): `POST /cedula/verify` (`controllers/web/cedulaController.js`, `utils/cedula.js`) and `cedula_token` on every lawyer/law-office sign-up; law-office members are `lawyer` or `staff` (`users.memberType`). Contract and rollout: [CedulaVerification.md](./CedulaVerification.md). Migration: `node_api/scripts/migrations/20261203_cedulaVerification.js`.
+
 ## Planned next
 - `agent_api/` (new, separate Python/FastAPI service, Gemini-backed) will eventually replace `simulateAiLawyerMatch` via a `/agent/chat` endpoint. Not started yet.
 - Switch frontend Clients/Cases/Calendar pages from mock data to the new API endpoints, one at a time.
