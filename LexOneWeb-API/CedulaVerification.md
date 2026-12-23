@@ -11,8 +11,9 @@ Nacional de Profesionistas* before it is created. This applies to:
 | Add member to a law office, type **Lawyer** | the new lawyer | web despacho dashboard, Android `AddLawyerActivity` |
 | Add member to a law office, type **Staff** | nobody (no cédula) | same screens |
 
-Stories: `Backlog.MD` STORY-040 (API) and STORY-041 (web); `../MobileBacklog.MD` section 23
-(iOS and Android).
+Stories (GitHub project "LexOne backlog"): lexone-api#27, lexone-web#44, lexone-ios#25,
+lexone-android#26 (done); open follow-ups lexone-android#27 (law office sign-up screen) and
+lexone-api#28 (existing lawyers, admin view, enforcement).
 
 ## How it works
 

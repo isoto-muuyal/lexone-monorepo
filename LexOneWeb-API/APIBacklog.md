@@ -1,5 +1,8 @@
 # LexOne API Backlog — Lawyer Dashboard Features
 
+> **Historical reference:** This backlog is retained for context. The active cross-platform backlog is [GitHub Project #6](https://github.com/users/isoto-muuyal/projects/6); check it for current priorities and status.
+
+
 Generated from mock data implemented in `web_src/src/utils/mockAuth.js`.
 Each section documents the endpoint contract and the Mongoose query needed in `node_api/`.
 

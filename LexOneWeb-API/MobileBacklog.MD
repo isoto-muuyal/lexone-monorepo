@@ -1,5 +1,8 @@
 # Mobile Backlog — Replicate Web (Tasker/Lawyer) Features in LexOneAndroid / LexOneIOS
 
+> **Historical reference:** This file is retained for context. The active cross-platform backlog is [GitHub Project #6](https://github.com/users/isoto-muuyal/projects/6); check it for current priorities and status.
+
+
 This file tracks web-only features that need mobile equivalents. Features are built against mock data until backend endpoints are ready.
 
 **Before building any Despacho or Cases screen, read [Endpoints.md](./Endpoints.md)** — it documents every despacho (legal office) and cases endpoint (auth, request/response shapes, and which screen each one powers).

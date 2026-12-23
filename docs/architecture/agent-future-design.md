@@ -1,9 +1,13 @@
 # LexOne AI Agent — Documentation
 
 ## Status
-Not yet created. Planned location: `agent_api/` at the root of this repo (alongside `node_api/` and `web_src/`).
 
-The current placeholder is `simulateAiLawyerMatch` in `web_src/src/utils/aiLawyerMatch.js` — a local JS function that fakes AI matching. The agent will replace it via a real HTTP call to `/agent/chat`.
+**Live endpoint (use this):** `POST https://api.lex-one.online/web/api/v1/lawyers/agent`, implemented in
+`node_api/src/controllers/web/agentController.js`. Web, iOS and Android all call it. The request
+and response contract is in [../../LexOneWeb-API/Endpoints.md](../../LexOneWeb-API/Endpoints.md#ai-lawyer-agent-chat).
+
+The rest of this document is a **future design** for a separate `agent_api/` service, which has not
+been built. The `/agent/chat` path mentioned below does **not** exist; do not call it from clients.
 
 ---
 
@@ -209,6 +213,6 @@ const res = await axios.post(`${process.env.REACT_APP_BASE_URL}/agent/chat`, {
 ```
 GOOGLE_API_KEY=...          # Gemini API key (Google AI Studio or Vertex)
 MONGODB_URI=...             # Same Atlas URI as node_api (or read-only replica)
-MCP_SERVER_URL=...          # URL of your Lambda MCP server (see mcp_documentation.md)
+MCP_SERVER_URL=...          # URL of your Lambda MCP server (see mcp-future-design.md)
 AGENT_SECRET=...            # Shared secret for node_api → agent_api auth
 ```

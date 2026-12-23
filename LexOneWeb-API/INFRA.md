@@ -57,7 +57,12 @@ working end-to-end. Repo secrets (set independently on each repo):
 
 The EC2 box itself pulls from ECR via an **instance IAM role**
 (`Role-AmazonEC2ContainerRegistryReadOnly-forEC2Instance`), not the secrets
-above — no AWS credentials are written to disk on the box.
+above — no AWS credentials are written to disk on the box. The API also needs
+S3 object permissions for document storage; attach `s3:PutObject`, `s3:GetObject`,
+and `s3:DeleteObject` scoped to the private document bucket's `clients/*`,
+`cases/*`, and `cedulas/*` object paths. Configure `AWS_REGION=us-east-2` and
+`S3_BUCKET_NAME=<bucket-name>` in the API container environment. If the runtime
+role is used, keep `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` empty.
 
 ## Database: MongoDB Atlas
 
